@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析</title>
+    <!-- 引入 GSAP 動畫與 Chart.js 圖表 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --main-color: #e67e22; --bg-color: #fdfaf6; }
+        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background: var(--bg-color); color: #333; line-height: 1.6; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        h1 { color: var(--main-color); text-align: center; font-size: 2.5em; margin-bottom: 10px; }
+        .author { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+        .preface { background: #fff5eb; padding: 20px; border-left: 5px solid var(--main-color); margin-bottom: 40px; }
+        .section { margin-bottom: 60px; }
+        .analysis-text { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-top: 15px; font-size: 0.95em; color: #555; }
+        canvas { width: 100% !important; height: auto !important; }
+        .map-placeholder { height: 300px; background: #eee; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: #888; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>臺灣遊蕩犬分析</h1>
+        <div class="author">作者：温黃鈞</div>
+    </header>
+
+    <section class="preface">
+        <h2>網頁前言</h2>
+        <p>本網頁旨在呈現 113 年全臺遊蕩犬的統計現況，透過數據視覺化協助大眾理解流浪動物與區域環境的共生議題。遊蕩犬議題不僅關乎動物福利，更涉及公眾安全、生態平衡及狂犬病防疫等多重社會價值，是制定精準動保政策的重要基石。透過分析不同縣市的密度與數量，我們能更客觀地討論資源配置。本網頁數據來源為「113 年全台各縣市遊蕩犬分布統計報告」，提供最即時的官方估計資訊。</p>
+    </section>
+
+    <section class="section">
+        <h2>1. 各縣市遊蕩犬估計數 (互動地圖概念)</h2>
+        <p>點擊下方圖表可查看各縣市詳細數據。顏色愈深代表估計數量愈多。</p>
+        <canvas id="mapChart"></canvas>
+        <div class="analysis-text">
+            <strong>關鍵分析：</strong> 全臺總計有 141,584 隻遊蕩犬 [1, 2]。臺南市以 19,990 隻位居首位，嘉義縣 16,944 隻次之 [1]。數據顯示南部縣市面臨較大的犬隻管控壓力，北部與離島數量相對稀少，連江縣僅 26 隻為全臺最低 [1]。
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>2. 各縣市每百人遊蕩犬數 (密度分析)</h2>
+        <p>依密度由高至低排序，反映各縣市人犬比例之現況。</p>
+        <canvas id="densityChart"></canvas>
+        <div class="analysis-text">
+            <strong>關鍵分析：</strong> 雖然臺南總數最高，但若看「每百人比例」，則以臺東縣 (4.04) 及嘉義縣 (3.50) 最為突出 [1, 2]。這反映出農業與偏鄉縣市在有限的人口密度下，遊蕩犬議題相對城市更為顯著，臺北市比例 0.08 為全臺最低 [1]。
+        </div>
+    </section>
+</div>
+
+<script>
+    const cityData = [
+        {name: "臺南市", count: 19990, density: 1.07}, {name: "嘉義縣", count: 16944, density: 3.50},
+        {name: "高雄市", count: 10200, density: 0.37}, {name: "屏東縣", count: 10024, density: 1.26},
+        {name: "新北市", count: 9982, density: 0.25}, {name: "南投縣", count: 9644, density: 2.02},
+        {name: "彰化縣", count: 9313, density: 0.75}, {name: "臺東縣", count: 8551, density: 4.04},
+        {name: "臺中市", count: 8542, density: 0.30}, {name: "桃園市", count: 7893, density: 0.34},
+        {name: "苗栗縣", count: 7403, density: 1.38}, {name: "花蓮縣", count: 6983, density: 2.20},
+        {name: "雲林縣", count: 4934, density: 0.75}, {name: "基隆市", count: 3112, density: 0.86},
+        {name: "新竹縣", count: 2396, density: 0.41}, {name: "臺北市", count: 1908, density: 0.08},
+        {name: "宜蘭縣", count: 1630, density: 0.36}, {name: "嘉義市", count: 906, density: 0.34},
+        {name: "澎湖縣", count: 520, density: 0.48}, {name: "新竹市", count: 516, density: 0.11},
+        {name: "金門縣", count: 167, density: 0.12}, {name: "連江縣", count: 26, density: 0.19}
+    ];
+
+    const getColor = (val, max) => `rgba(230, 126, 34, ${0.2 + (val / max) * 0.8})`;
+
+    // 1. 估計數圖表 (模擬地圖數據點)
+    new Chart(document.getElementById('mapChart'), {
+        type: 'bar',
+        data: {
+            labels: cityData.map(d => d.name),
+            datasets: [{
+                label: '113年遊蕩犬估計數',
+                data: cityData.map(d => d.count),
+                backgroundColor: cityData.map(d => getColor(d.count, 20000))
+            }]
+        }
+    });
+
+    // 2. 每百人密度圖表 (排序)
+    const sortedDensity = [...cityData].sort((a, b) => b.density - a.density);
+    new Chart(document.getElementById('densityChart'), {
+        type: 'bar',
+        indexAxis: 'y',
+        data: {
+            labels: sortedDensity.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedDensity.map(d => d.density),
+                backgroundColor: sortedDensity.map(d => getColor(d.density, 4.1))
+            }]
+        }
+    });
+
+    // GSAP 動畫
+    gsap.from(".container", {duration: 1, opacity: 0, y: 30, ease: "power2.out"});
+</script>
+
+</body>
+</html>
